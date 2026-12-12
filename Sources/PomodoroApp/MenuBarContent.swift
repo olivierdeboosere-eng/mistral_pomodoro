@@ -4,6 +4,7 @@ import PomodoroCore
 
 struct MenuBarContent: View {
     @ObservedObject var engine: PomodoroEngine
+    @Environment(\.openWindow) private var openWindow
 
     private var progress: Double {
         guard engine.totalDuration > 0 else { return 0 }
@@ -39,12 +40,10 @@ struct MenuBarContent: View {
             Divider()
 
             Button("Réglages…") {
-                NSApp.windows.first?.makeKeyAndOrderFront(nil)
-                NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "main")
             }
             Button("Ouvrir la fenêtre") {
-                NSApp.windows.first?.makeKeyAndOrderFront(nil)
-                NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "main")
             }
             Button("Quitter") {
                 NSApp.terminate(nil)

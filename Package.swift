@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Pomodoro",
-    platforms: [.macOS(.v13)],
+    platforms: [.macOS(.v14)],
     products: [
         .executable(name: "Pomodoro", targets: ["PomodoroApp"])
     ],

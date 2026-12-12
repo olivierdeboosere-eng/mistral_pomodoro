@@ -69,9 +69,10 @@ struct ContentView: View {
                     Stepper("Pause : \(shortMinutes) min", value: $shortMinutes, in: 1...60)
                     Stepper("Longue pause : \(longMinutes) min", value: $longMinutes, in: 1...60)
                     Toggle("Son", isOn: $engine.soundEnabled)
-                    Button("Appliquer") {
+                    Button("Valider les réglages") {
                         engine.applyDurations(workMinutes: workMinutes, shortMinutes: shortMinutes, longMinutes: longMinutes)
                     }
+                    .buttonStyle(.borderedProminent)
                 }
                 .padding(.top, 8)
             }

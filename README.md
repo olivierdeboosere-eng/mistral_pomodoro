@@ -11,12 +11,12 @@ Tests : `node test-engine.mjs`
 
 ## Version native macOS (Apple Silicon)
 
-Package SwiftPM (SwiftUI, macOS 13+). Depuis ce dépôt sur un Mac Apple Silicon :
+Package SwiftPM (SwiftUI, macOS 14+). Depuis ce dépôt sur un Mac Apple Silicon :
 
 ```sh
 swift test                 # tests du moteur (PomodoroCoreTests)
 swift run                  # lance l'application (sans bundle .app : les notifications sont ignorées)
-./scripts/build-app.sh     # crée Pomodoro.app (vraie app macOS, notifications actives)
+./scripts/build-app.sh     # crée Pomodoro.app (vraie app macOS, icône + notifications actives)
 open Pomodoro.app          # lance l'app depuis le Finder
 ```
 
@@ -28,5 +28,6 @@ Ou ouvrir le package dans Xcode (File > Open...) puis Run.
 Structure :
 
 - `Sources/PomodoroCore` : moteur de minuterie (testable, horloge injectable)
-- `Sources/PomodoroApp` : interface SwiftUI (anneau de progression, réglages, notifications)
+- `Sources/PomodoroApp` : interface SwiftUI (anneau, bouton « Valider les réglages », MenuBarExtra, notifications)
+- `assets/AppIcon.iconset` : icône tomate, intégrée à `Pomodoro.app` via `iconutil`
 - `Tests/PomodoroCoreTests` : tests XCTest du moteur
