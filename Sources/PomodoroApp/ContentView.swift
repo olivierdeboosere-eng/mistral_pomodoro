@@ -3,9 +3,16 @@ import PomodoroCore
 
 struct ContentView: View {
     @ObservedObject var engine: PomodoroEngine
-    @State private var workMinutes = 25
-    @State private var shortMinutes = 5
-    @State private var longMinutes = 15
+    @State private var workMinutes: Int
+    @State private var shortMinutes: Int
+    @State private var longMinutes: Int
+
+    init(engine: PomodoroEngine) {
+        self.engine = engine
+        _workMinutes = State(initialValue: Int(engine.workDuration / 60))
+        _shortMinutes = State(initialValue: Int(engine.shortBreakDuration / 60))
+        _longMinutes = State(initialValue: Int(engine.longBreakDuration / 60))
+    }
 
     private var progress: CGFloat {
         guard engine.totalDuration > 0 else { return 0 }

@@ -18,7 +18,18 @@ public final class PomodoroEngine: ObservableObject {
     @Published public private(set) var remaining: TimeInterval = 0
     @Published public private(set) var isRunning = false
     @Published public private(set) var completedWorkSessions = 0
-    @Published public var soundEnabled = true
+    @Published public var soundEnabled = true {
+        didSet {
+            UserDefaults.standard.set(soundEnabled, forKey: DefaultsKeys.soundEnabled)
+        }
+    }
+
+    private enum DefaultsKeys {
+        static let workMinutes = "pomodoro.workMinutes"
+        static let shortMinutes = "pomodoro.shortMinutes"
+        static let longMinutes = "pomodoro.longMinutes"
+        static let soundEnabled = "pomodoro.soundEnabled"
+    }
 
     public var onPhaseChange: ((PomodoroPhase) -> Void)?
 
@@ -107,7 +118,28 @@ public final class PomodoroEngine: ObservableObject {
         workDuration = TimeInterval(max(1, workMinutes) * 60)
         shortBreakDuration = TimeInterval(max(1, shortMinutes) * 60)
         longBreakDuration = TimeInterval(max(1, longMinutes) * 60)
+        let defaults = UserDefaults.standard
+        defaults.set(workMinutes, forKey: DefaultsKeys.workMinutes)
+        defaults.set(shortMinutes, forKey: DefaultsKeys.shortMinutes)
+        defaults.set(longMinutes, forKey: DefaultsKeys.longMinutes)
         reset()
+    }
+
+    public static func loadSaved(now: @escaping () -> Date = Date.init) -> PomodoroEngine {
+        let defaults = UserDefaults.standard
+        let work = (defaults.object(forKey: DefaultsKeys.workMinutes) as? Int) ?? 25
+        let short = (defaults.object(forKey: DefaultsKeys.shortMinutes) as? Int) ?? 5
+        let long = (defaults.object(forKey: DefaultsKeys.longMinutes) as? Int) ?? 15
+        let engine = PomodoroEngine(
+            work: TimeInterval(work * 60),
+            short: TimeInterval(short * 60),
+            long: TimeInterval(long * 60),
+            now: now
+        )
+        if let sound = defaults.object(forKey: DefaultsKeys.soundEnabled) as? Bool {
+            engine.soundEnabled = sound
+        }
+        return engine
     }
 
     private func advance() {

@@ -110,4 +110,20 @@ final class PomodoroEngineTests: XCTestCase {
         XCTAssertEqual(engine.remaining, 3000)
         XCTAssertFalse(engine.isRunning)
     }
+
+    func testDurationsArePersistedAndReloaded() {
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: "pomodoro.workMinutes")
+        defaults.removeObject(forKey: "pomodoro.shortMinutes")
+        defaults.removeObject(forKey: "pomodoro.longMinutes")
+        engine.applyDurations(workMinutes: 50, shortMinutes: 10, longMinutes: 30)
+        let reloaded = PomodoroEngine.loadSaved(now: { self.now })
+        XCTAssertEqual(reloaded.workDuration, 3000)
+        XCTAssertEqual(reloaded.shortBreakDuration, 600)
+        XCTAssertEqual(reloaded.longBreakDuration, 1800)
+        XCTAssertEqual(reloaded.remaining, 3000)
+        defaults.removeObject(forKey: "pomodoro.workMinutes")
+        defaults.removeObject(forKey: "pomodoro.shortMinutes")
+        defaults.removeObject(forKey: "pomodoro.longMinutes")
+    }
 }

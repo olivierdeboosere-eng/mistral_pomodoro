@@ -38,6 +38,10 @@ struct MenuBarContent: View {
 
             Divider()
 
+            Button("Réglages…") {
+                NSApp.windows.first?.makeKeyAndOrderFront(nil)
+                NSApp.activate(ignoringOtherApps: true)
+            }
             Button("Ouvrir la fenêtre") {
                 NSApp.windows.first?.makeKeyAndOrderFront(nil)
                 NSApp.activate(ignoringOtherApps: true)

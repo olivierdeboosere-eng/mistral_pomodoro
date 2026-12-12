@@ -7,7 +7,7 @@ struct PomodoroApp: App {
     @StateObject private var engine: PomodoroEngine
 
     init() {
-        let engine = PomodoroEngine()
+        let engine = PomodoroEngine.loadSaved()
         _engine = StateObject(wrappedValue: engine)
         engine.onPhaseChange = { phase in
             if engine.soundEnabled {
