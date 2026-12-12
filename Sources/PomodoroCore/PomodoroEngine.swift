@@ -18,6 +18,9 @@ public final class PomodoroEngine: ObservableObject {
     @Published public private(set) var remaining: TimeInterval = 0
     @Published public private(set) var isRunning = false
     @Published public private(set) var completedWorkSessions = 0
+    @Published public var soundEnabled = true
+
+    public var onPhaseChange: ((PomodoroPhase) -> Void)?
 
     public var workDuration: TimeInterval
     public var shortBreakDuration: TimeInterval
@@ -108,6 +111,7 @@ public final class PomodoroEngine: ObservableObject {
     }
 
     private func advance() {
+        let previous = phase
         switch phase {
         case .work:
             phase = (completedWorkSessions % longBreakEvery == 0) ? .longBreak : .shortBreak
@@ -115,6 +119,9 @@ public final class PomodoroEngine: ObservableObject {
             phase = .work
         }
         remaining = totalDuration
+        if phase != previous {
+            onPhaseChange?(phase)
+        }
     }
 
     private func stopTimer() {

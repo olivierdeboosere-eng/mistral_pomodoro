@@ -94,6 +94,15 @@ final class PomodoroEngineTests: XCTestCase {
         XCTAssertEqual(engine.remaining, 1500)
     }
 
+    func testOnPhaseChangeFiresOnTransition() {
+        var notified: [PomodoroPhase] = []
+        engine.onPhaseChange = { notified.append($0) }
+        engine.skip()
+        XCTAssertEqual(notified, [.shortBreak])
+        engine.skip()
+        XCTAssertEqual(notified, [.shortBreak, .work])
+    }
+
     func testApplyDurationsResets() {
         engine.applyDurations(workMinutes: 50, shortMinutes: 10, longMinutes: 30)
         XCTAssertEqual(engine.workDuration, 3000)

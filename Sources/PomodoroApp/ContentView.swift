@@ -1,5 +1,4 @@
 import SwiftUI
-import Combine
 import PomodoroCore
 import UserNotifications
 
@@ -8,8 +7,6 @@ struct ContentView: View {
     @State private var workMinutes = 25
     @State private var shortMinutes = 5
     @State private var longMinutes = 15
-    @State private var soundEnabled = true
-    @State private var lastPhase: PomodoroPhase?
 
     private var progress: CGFloat {
         guard engine.totalDuration > 0 else { return 0 }
@@ -65,7 +62,7 @@ struct ContentView: View {
                     Stepper("Focus : \(workMinutes) min", value: $workMinutes, in: 1...120)
                     Stepper("Pause : \(shortMinutes) min", value: $shortMinutes, in: 1...60)
                     Stepper("Longue pause : \(longMinutes) min", value: $longMinutes, in: 1...60)
-                    Toggle("Son", isOn: $soundEnabled)
+                    Toggle("Son", isOn: $engine.soundEnabled)
                     Button("Appliquer") {
                         engine.applyDurations(workMinutes: workMinutes, shortMinutes: shortMinutes, longMinutes: longMinutes)
                     }
@@ -75,17 +72,6 @@ struct ContentView: View {
         }
         .padding()
         .frame(width: 360)
-        .onAppear {
-            lastPhase = engine.phase
-        }
-        .onChange(of: engine.phase) { phase in
-            guard phase != lastPhase else { return }
-            lastPhase = phase
-            if soundEnabled {
-                NSSound.beep()
-            }
-            sendNotification(title: phase.label, body: phase == .work ? "C'est parti !" : "Prends une pause.")
-        }
     }
 
     private func timeString(_ seconds: TimeInterval) -> String {
@@ -95,17 +81,5 @@ struct ContentView: View {
 
     private func requestNotificationPermission() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
-    }
-
-    private func sendNotification(title: String, body: String) {
-        let content = UNMutableNotificationContent()
-        content.title = title
-        content.body = body
-        let request = UNNotificationRequest(
-            identifier: UUID().uuidString,
-            content: content,
-            trigger: nil
-        )
-        UNUserNotificationCenter.current().add(request)
     }
 }
