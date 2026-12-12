@@ -1,5 +1,4 @@
 import SwiftUI
-import AppKit
 import PomodoroCore
 
 struct ContentView: View {
@@ -7,7 +6,6 @@ struct ContentView: View {
     @State private var workMinutes: Int
     @State private var shortMinutes: Int
     @State private var longMinutes: Int
-    @State private var settingsExpanded = false
 
     init(engine: PomodoroEngine) {
         self.engine = engine
@@ -65,7 +63,7 @@ struct ContentView: View {
                 Button("Passer") { engine.skip() }
             }
 
-            DisclosureGroup("Réglages", isExpanded: $settingsExpanded) {
+            GroupBox("Réglages") {
                 VStack(spacing: 8) {
                     Stepper("Focus : \(workMinutes) min", value: $workMinutes, in: 1...120)
                     Stepper("Pause : \(shortMinutes) min", value: $shortMinutes, in: 1...60)
@@ -77,23 +75,11 @@ struct ContentView: View {
                     .buttonStyle(.borderedProminent)
                     .frame(maxWidth: .infinity)
                 }
-                .padding(.top, 8)
+                .padding(.top, 4)
             }
         }
         .padding()
-        .frame(minWidth: 340)
-        .onAppear { resizeWindowToFit() }
-        .onChange(of: settingsExpanded) { _ in
-            DispatchQueue.main.async { resizeWindowToFit() }
-        }
-    }
-
-    private func resizeWindowToFit() {
-        guard let window = NSApp.windows.first(where: { $0.contentView != nil }),
-              let content = window.contentView else { return }
-        let size = content.fittingSize
-        guard size.width > 0, size.height > 0 else { return }
-        window.setContentSize(size)
+        .frame(width: 360)
     }
 
     private func timeString(_ seconds: TimeInterval) -> String {
