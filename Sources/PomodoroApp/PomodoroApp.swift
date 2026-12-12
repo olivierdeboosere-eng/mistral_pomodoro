@@ -24,8 +24,7 @@ struct PomodoroApp: App {
         WindowGroup(id: "main") {
             ContentView(engine: engine)
         }
-        .windowResizability(.contentMinSize)
-        .defaultSize(width: 420, height: 660)
+        .windowResizability(.contentSize)
         .commands {
             CommandMenu("Minuteur") {
                 Button("Démarrer / Pause") {
