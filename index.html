@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pomodoro</title>
+<style>
+  :root {
+    --bg: #1a1b26;
+    --panel: #24283b;
+    --text: #c0caf5;
+    --accent: #e0af68;
+    --accent2: #9ece6a;
+    --muted: #565f89;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .app { text-align: center; padding: 2rem; width: 360px; }
+  h1 { font-size: 1.1rem; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); margin-bottom: 1.5rem; }
+  #phase { font-size: 1.3rem; font-weight: 600; color: var(--accent); margin-bottom: .5rem; }
+  .ring { position: relative; width: 240px; height: 240px; margin: 0 auto 1rem; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .bg { fill: none; stroke: var(--panel); stroke-width: 10; }
+  .ring .fg { fill: none; stroke: var(--accent); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset .3s linear, stroke .3s; }
+  #time {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 3.2rem; font-variant-numeric: tabular-nums; font-weight: 300;
+  }
+  #cycles { color: var(--muted); font-size: .85rem; margin-bottom: 1.5rem; }
+  #cycles .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin: 0 3px; }
+  #cycles .dot.done { background: var(--accent2); }
+  .btns { display: flex; gap: .6rem; justify-content: center; margin-bottom: 1.5rem; }
+  button {
+    font: inherit; color: var(--text); background: var(--panel); border: none;
+    padding: .6rem 1.2rem; border-radius: 8px; cursor: pointer; font-size: .95rem;
+  }
+  button:hover { background: #2f3549; }
+  button.primary { background: var(--accent); color: #1a1b26; font-weight: 600; }
+  button.primary:hover { background: #ecc084; }
+  details { font-size: .85rem; color: var(--muted); }
+  summary { cursor: pointer; margin-bottom: .6rem; }
+  .settings { display: flex; gap: .8rem; justify-content: center; flex-wrap: wrap; }
+  .settings label { display: flex; flex-direction: column; gap: .25rem; font-size: .75rem; }
+  .settings input {
+    width: 64px; font: inherit; text-align: center; color: var(--text);
+    background: var(--panel); border: 1px solid var(--muted); border-radius: 6px; padding: .35rem;
+  }
+  .row { display: flex; gap: .8rem; justify-content: center; align-items: center; margin-top: .8rem; font-size: .8rem; }
+</style>
+</head>
+<body>
+  <div class="app">
+    <h1>Pomodoro</h1>
+    <div id="phase">Focus</div>
+    <div class="ring">
+      <svg width="240" height="240">
+        <circle class="bg" cx="120" cy="120" r="110"></circle>
+        <circle class="fg" id="fg" cx="120" cy="120" r="110"
+                stroke-dasharray="691.15" stroke-dashoffset="0"></circle>
+      </svg>
+      <div id="time">25:00</div>
+    </div>
+    <div id="cycles"></div>
+    <div class="btns">
+      <button id="toggle" class="primary">Démarrer</button>
+      <button id="reset">Réinitialiser</button>
+      <button id="skip">Passer</button>
+    </div>
+    <details>
+      <summary>Réglages</summary>
+      <div class="settings">
+        <label>Focus (min)<input id="setWork" type="number" min="1" max="120" value="25"></label>
+        <label>Pause (min)<input id="setShort" type="number" min="1" max="60" value="5"></label>
+        <label>Longue pause (min)<input id="setLong" type="number" min="1" max="60" value="15"></label>
+      </div>
+      <div class="row">
+        <button id="apply">Appliquer</button>
+        <label><input type="checkbox" id="sound" checked> Son</label>
+      </div>
+    </details>
+  </div>
+
+<script>
+/*__ENGINE_BEGIN__*/
+const PHASE_LABEL = { work: 'Focus', short: 'Pause courte', long: 'Pause longue' };
+
+class PomodoroEngine {
+  constructor(opts = {}) {
+    this.config = {
+      work: opts.work ?? 25 * 60,
+      short: opts.short ?? 5 * 60,
+      long: opts.long ?? 15 * 60,
+      longEvery: opts.longEvery ?? 4,
+    };
+    this.now = opts.now ?? (() => Date.now());
+    this.phase = 'work';
+    this.completedWork = 0;
+    this.running = false;
+    this.endAt = null;
+    this.remaining = this.config.work;
+    this.listeners = new Set();
+  }
+  onChange(fn) { this.listeners.add(fn); fn(this.snapshot()); }
+  emit() { for (const fn of this.listeners) fn(this.snapshot()); }
+  snapshot() {
+    return {
+      phase: this.phase,
+      running: this.running,
+      remaining: this.remaining,
+      total: this.config[this.phase],
+      completedWork: this.completedWork,
+      longEvery: this.config.longEvery,
+    };
+  }
+  start() {
+    if (!this.running) {
+      this.running = true;
+      this.endAt = this.now() + this.remaining * 1000;
+      this.emit();
+    }
+  }
+  pause() {
+    if (this.running) {
+      this.remaining = Math.max(0, Math.round((this.endAt - this.now()) / 1000));
+      this.running = false;
+      this.endAt = null;
+      this.emit();
+    }
+  }
+  toggle() { this.running ? this.pause() : this.start(); }
+  reset() {
+    this.running = false;
+    this.endAt = null;
+    this.remaining = this.config[this.phase];
+    this.emit();
+  }
+  skip() {
+    if (this.phase === 'work') this.completedWork++;
+    this.advance();
+    this.running = false;
+    this.endAt = null;
+    this.emit();
+  }
+  tick() {
+    if (!this.running) return;
+    this.remaining = Math.max(0, Math.round((this.endAt - this.now()) / 1000));
+    if (this.remaining <= 0) {
+      if (this.phase === 'work') this.completedWork++;
+      this.advance();
+      this.endAt = this.now() + this.remaining * 1000;
+    }
+    this.emit();
+  }
+  advance() {
+    if (this.phase === 'work') {
+      this.phase = (this.completedWork % this.config.longEvery === 0) ? 'long' : 'short';
+    } else {
+      this.phase = 'work';
+    }
+    this.remaining = this.config[this.phase];
+  }
+  setDurations(work, short, long) {
+    this.config.work = work * 60;
+    this.config.short = short * 60;
+    this.config.long = long * 60;
+    this.reset();
+  }
+}
+/*__ENGINE_END__*/
+
+(function () {
+  const saved = JSON.parse(localStorage.getItem('pomodoro-settings') || '{}');
+  const engine = new PomodoroEngine({
+    work: (saved.work ?? 25) * 60,
+    short: (saved.short ?? 5) * 60,
+    long: (saved.long ?? 15) * 60,
+  });
+
+  const el = {
+    phase: document.getElementById('phase'),
+    time: document.getElementById('time'),
+    fg: document.getElementById('fg'),
+    cycles: document.getElementById('cycles'),
+    toggle: document.getElementById('toggle'),
+    reset: document.getElementById('reset'),
+    skip: document.getElementById('skip'),
+    apply: document.getElementById('apply'),
+    sound: document.getElementById('sound'),
+    setWork: document.getElementById('setWork'),
+    setShort: document.getElementById('setShort'),
+    setLong: document.getElementById('setLong'),
+  };
+  el.setWork.value = saved.work ?? 25;
+  el.setShort.value = saved.short ?? 5;
+  el.setLong.value = saved.long ?? 15;
+  el.sound.checked = saved.sound ?? true;
+
+  const RING = 2 * Math.PI * 110;
+  let lastPhase = null;
+
+  function fmt(s) {
+    const m = Math.floor(s / 60), sec = s % 60;
+    return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+  }
+
+  function beep() {
+    if (!el.sound.checked) return;
+    const ctx = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    for (let i = 0; i < 3; i++) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.35);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.35 + 0.25);
+      osc.start(ctx.currentTime + i * 0.35);
+      osc.stop(ctx.currentTime + i * 0.35 + 0.3);
+    }
+  }
+
+  function render(s) {
+    el.phase.textContent = PHASE_LABEL[s.phase];
+    el.time.textContent = fmt(s.remaining);
+    el.fg.style.strokeDashoffset = RING * (1 - s.remaining / s.total);
+    el.fg.style.stroke = s.phase === 'work' ? 'var(--accent)' : 'var(--accent2)';
+    el.toggle.textContent = s.running ? 'Pause' : (s.remaining < s.total ? 'Reprendre' : 'Démarrer');
+    let dots = '';
+    for (let i = 0; i < s.longEvery; i++) {
+      dots += `<span class="dot${i < s.completedWork % s.longEvery || (s.completedWork > 0 && s.completedWork % s.longEvery === 0 && i === 0) ? ' done' : ''}"></span>`;
+    }
+    el.cycles.innerHTML = 'Cycles : ' + s.completedWork + ' ' + dots;
+    document.title = '(' + fmt(s.remaining) + ') ' + PHASE_LABEL[s.phase] + ' — Pomodoro';
+    if (s.phase !== lastPhase) {
+      lastPhase = s.phase;
+      beep();
+      if (Notification.permission === 'granted') {
+        new Notification(PHASE_LABEL[s.phase], { body: s.phase === 'work' ? "C'est parti !" : 'Prends une pause.' });
+      }
+    }
+  }
+
+  engine.onChange(render);
+  setInterval(() => engine.tick(), 250);
+
+  el.toggle.addEventListener('click', () => {
+    if (Notification.permission === 'default') Notification.requestPermission();
+    engine.toggle();
+  });
+  el.reset.addEventListener('click', () => engine.reset());
+  el.skip.addEventListener('click', () => engine.skip());
+  el.apply.addEventListener('click', () => {
+    const w = Math.max(1, +el.setWork.value || 25);
+    const s = Math.max(1, +el.setShort.value || 5);
+    const l = Math.max(1, +el.setLong.value || 15);
+    localStorage.setItem('pomodoro-settings', JSON.stringify({ work: w, short: s, long: l, sound: el.sound.checked }));
+    engine.setDurations(w, s, l);
+  });
+  el.sound.addEventListener('change', () => {
+    const cur = JSON.parse(localStorage.getItem('pomodoro-settings') || '{}');
+    localStorage.setItem('pomodoro-settings', JSON.stringify({ ...cur, sound: el.sound.checked }));
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); engine.toggle(); }
+  });
+})();
+</script>
+</body>
+</html>
