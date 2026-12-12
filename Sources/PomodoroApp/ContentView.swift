@@ -1,6 +1,5 @@
 import SwiftUI
 import PomodoroCore
-import UserNotifications
 
 struct ContentView: View {
     @ObservedObject var engine: PomodoroEngine
@@ -80,6 +79,6 @@ struct ContentView: View {
     }
 
     private func requestNotificationPermission() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        AppNotifications.requestAuthorization()
     }
 }

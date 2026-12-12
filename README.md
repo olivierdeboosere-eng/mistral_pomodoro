@@ -15,11 +15,15 @@ Package SwiftPM (SwiftUI, macOS 13+). Depuis ce dépôt sur un Mac Apple Silicon
 
 ```sh
 swift test                 # tests du moteur (PomodoroCoreTests)
-swift run                  # lance l'application
-swift build -c release     # binaire release dans .build/release/Pomodoro
+swift run                  # lance l'application (sans bundle .app : les notifications sont ignorées)
+./scripts/build-app.sh     # crée Pomodoro.app (vraie app macOS, notifications actives)
+open Pomodoro.app          # lance l'app depuis le Finder
 ```
 
 Ou ouvrir le package dans Xcode (File > Open...) puis Run.
+
+> `UNUserNotificationCenter` exige un bundle `.app` : lancer via `swift run` (binaire nu)
+> ne plante plus (garde-fou en place) mais les notifications ne sont envoyées qu'avec `Pomodoro.app`.
 
 Structure :
 
