@@ -63,24 +63,23 @@ struct ContentView: View {
                 Button("Passer") { engine.skip() }
             }
 
-            Button("Valider les réglages") {
-                engine.applyDurations(workMinutes: workMinutes, shortMinutes: shortMinutes, longMinutes: longMinutes)
-            }
-            .buttonStyle(.borderedProminent)
-            .frame(maxWidth: .infinity)
-
             DisclosureGroup("Réglages") {
                 VStack(spacing: 8) {
                     Stepper("Focus : \(workMinutes) min", value: $workMinutes, in: 1...120)
                     Stepper("Pause : \(shortMinutes) min", value: $shortMinutes, in: 1...60)
                     Stepper("Longue pause : \(longMinutes) min", value: $longMinutes, in: 1...60)
                     Toggle("Son", isOn: $engine.soundEnabled)
+                    Button("Valider les réglages") {
+                        engine.applyDurations(workMinutes: workMinutes, shortMinutes: shortMinutes, longMinutes: longMinutes)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .frame(maxWidth: .infinity)
                 }
                 .padding(.top, 8)
             }
         }
         .padding()
-        .frame(width: 360)
+        .frame(minWidth: 340)
     }
 
     private func timeString(_ seconds: TimeInterval) -> String {
